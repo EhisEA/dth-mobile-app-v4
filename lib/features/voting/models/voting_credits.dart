@@ -2,13 +2,14 @@ class VotingCredits {
   const VotingCredits({
     required this.used,
     required this.total,
-    required this.remaining,
-  });
+    required int remaining,
+  }) : remaining = remaining < 0 ? 0 : remaining;
 
   final int used;
   final int total;
 
-  /// Backend-provided `remaining_votes`.
+  /// Backend-provided `remaining_votes` (never negative). Falls back to
+  /// `total - used` when the backend omits it.
   final int remaining;
 
   bool get hasCreditsRemaining => remaining > 0;
@@ -27,10 +28,15 @@ class VotingCredits {
   }
 
   factory VotingCredits.fromUserVotingData(Map<String, dynamic> json) {
+    final used = _asInt(json["casted_votes"]);
+    final total = _asInt(json["total_votes_credit"]);
+    final rawRemaining = json["remaining_votes"];
     return VotingCredits(
-      used: _asInt(json["casted_votes"]),
-      total: _asInt(json["total_votes_credit"]),
-      remaining: _asInt(json["remaining_votes"]),
+      used: used,
+      total: total,
+      remaining: rawRemaining == null
+          ? (total - used).clamp(0, total < 0 ? 0 : total)
+          : _asInt(rawRemaining),
     );
   }
 

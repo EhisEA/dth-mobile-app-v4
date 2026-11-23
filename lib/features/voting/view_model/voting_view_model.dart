@@ -155,6 +155,9 @@ class VotingViewModel extends BaseChangeNotifierViewModel {
     }
   }
 
+  /// The background refresh started by the most recent successful [vote].
+  Future<void>? postVoteRefresh;
+
   /// Fetches week + both lists without flipping busy/skeleton states.
   Future<void> silentRefresh() async {
     try {
@@ -252,7 +255,9 @@ class VotingViewModel extends BaseChangeNotifierViewModel {
       );
       setState(_voteKey, const ViewModelState.idle());
       // Refresh lists after the cast sheet can pop; don't block success UI.
-      unawaited(silentRefresh());
+      // Kept so callers can await fresh `creditInfo` (e.g. running-low).
+      postVoteRefresh = silentRefresh();
+      unawaited(postVoteRefresh);
       unawaited(_refreshProfile().catchError((_) {}));
       return true;
     } on ApiFailure catch (e) {

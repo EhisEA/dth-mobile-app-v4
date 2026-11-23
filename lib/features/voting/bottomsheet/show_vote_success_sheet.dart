@@ -22,9 +22,8 @@ Future<void> showVoteSuccessSheet(
       },
     ),
   );
-  overlay.insert(entry);
 
-  return showBlurredModalBottomSheet<void>(
+  final result = showBlurredModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useRootNavigator: true,
@@ -34,6 +33,10 @@ Future<void> showVoteSuccessSheet(
       contestantName: contestantName,
     ),
   );
+  // Insert after the sheet route is pushed so the confetti renders above the
+  // blurred barrier and sheet body rather than underneath them.
+  overlay.insert(entry);
+  return result;
 }
 
 class _VoteSuccessSheetBody extends StatelessWidget {

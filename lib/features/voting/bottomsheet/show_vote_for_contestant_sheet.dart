@@ -268,7 +268,9 @@ class _VoteForContestantSheetBodyState
       voteCount: voteCount,
       contestantName: contestantName,
     );
-    // The post-vote refresh may have flagged credits as running low.
+    // The post-vote refresh may have flagged credits as running low; wait for
+    // it so the check doesn't run on stale `creditInfo`.
+    await vm.postVoteRefresh;
     if (!anchor.mounted) return;
     await maybeShowRunningLowVotingCreditsSheet(anchor, vm);
   }
