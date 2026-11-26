@@ -1,6 +1,8 @@
 FLUTTER := fvm flutter
 # Shorebird bundles its own Flutter, so it is invoked directly (not via fvm).
 SHOREBIRD := shorebird
+# Pin Shorebird to the same Flutter as fvm (.fvmrc) so releases/patches match.
+FLUTTER_VERSION := $(shell sed -n 's/.*"flutter": *"\([^"]*\)".*/\1/p' .fvmrc)
 MAIN_DEV := lib/main_dev.dart
 MAIN_PROD := lib/main_prod.dart
 DEFINES_DEV := --dart-define-from-file=config/dev.json
@@ -121,31 +123,32 @@ build-app-split:
 # --- Shorebird (code push) ---
 # `--flavor`/`--target` are Shorebird options and stay before `--`; everything
 # after `--` (the dart-defines) is forwarded to the underlying `flutter build`.
-# A patch MUST use the same target + defines as the release it patches.
+# A patch MUST use the same target + defines as the release it patches; it
+# automatically reuses that release's Flutter version (no --flutter-version).
 
 shorebird-release-ios-dev:
-	$(SHOREBIRD) release ios --flavor dev --target $(MAIN_DEV) $(DEFINES_DEV)
+	$(SHOREBIRD) release ios --flavor dev --target $(MAIN_DEV) --flutter-version=$(FLUTTER_VERSION) -- $(DEFINES_DEV)
 
 shorebird-release-ios-prod:
-	$(SHOREBIRD) release ios --flavor prod --target $(MAIN_PROD) $(DEFINES_PROD)
+	$(SHOREBIRD) release ios --flavor prod --target $(MAIN_PROD) --flutter-version=$(FLUTTER_VERSION) -- $(DEFINES_PROD)
 
 shorebird-release-android-dev:
-	$(SHOREBIRD) release android --flavor dev --target $(MAIN_DEV) $(DEFINES_DEV)
+	$(SHOREBIRD) release android --flavor dev --target $(MAIN_DEV) --flutter-version=$(FLUTTER_VERSION) -- $(DEFINES_DEV)
 
 shorebird-release-android-prod:
-	$(SHOREBIRD) release android --flavor prod --target $(MAIN_PROD) $(DEFINES_PROD)
+	$(SHOREBIRD) release android --flavor prod --target $(MAIN_PROD) --flutter-version=$(FLUTTER_VERSION) -- $(DEFINES_PROD)
 
 shorebird-patch-ios-dev:
-	$(SHOREBIRD) patch ios --flavor dev --target $(MAIN_DEV) $(DEFINES_DEV)
+	$(SHOREBIRD) patch ios --flavor dev --target $(MAIN_DEV) -- $(DEFINES_DEV)
 
 shorebird-patch-ios-prod:
-	$(SHOREBIRD) patch ios --flavor prod --target $(MAIN_PROD) $(DEFINES_PROD)
+	$(SHOREBIRD) patch ios --flavor prod --target $(MAIN_PROD) -- $(DEFINES_PROD)
 
 shorebird-patch-android-dev:
-	$(SHOREBIRD) patch android --flavor dev --target $(MAIN_DEV) $(DEFINES_DEV)
+	$(SHOREBIRD) patch android --flavor dev --target $(MAIN_DEV) -- $(DEFINES_DEV)
 
 shorebird-patch-android-prod:
-	$(SHOREBIRD) patch android --flavor prod --target $(MAIN_PROD) $(DEFINES_PROD)
+	$(SHOREBIRD) patch android --flavor prod --target $(MAIN_PROD) -- $(DEFINES_PROD)
 
 shorebird-release:
 	@read -p "Enter PLATFORM (ios or android): " PLATFORM; \
@@ -160,7 +163,7 @@ shorebird-release:
 		*) echo "Invalid platform '$$PLATFORM'. Use ios or android."; exit 1 ;; \
 	esac; \
 	echo "Shorebird release $$PLATFORM with flavor: $$FLAVOR and target: $$TARGET"; \
-	$(SHOREBIRD) release $$PLATFORM --flavor $$FLAVOR --target $$TARGET $(DEFINES)
+	$(SHOREBIRD) release $$PLATFORM --flavor $$FLAVOR --target $$TARGET --flutter-version=$(FLUTTER_VERSION) -- $$DEFINES
 
 shorebird-patch:
 	@read -p "Enter PLATFORM (ios or android): " PLATFORM; \
@@ -175,7 +178,7 @@ shorebird-patch:
 		*) echo "Invalid platform '$$PLATFORM'. Use ios or android."; exit 1 ;; \
 	esac; \
 	echo "Shorebird patch $$PLATFORM with flavor: $$FLAVOR and target: $$TARGET"; \
-	$(SHOREBIRD) patch $$PLATFORM --flavor $$FLAVOR --target $$TARGET $(DEFINES)
+	$(SHOREBIRD) patch $$PLATFORM --flavor $$FLAVOR --target $$TARGET -- $$DEFINES
 
 clean-get:
 	$(FLUTTER) clean && $(FLUTTER) pub get
