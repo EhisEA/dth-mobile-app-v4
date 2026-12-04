@@ -1,159 +1,223 @@
 import "dart:async";
-import "dart:ui" show ImageFilter;
 
 import "package:dth_v4/core/core.dart";
 import "package:dth_v4/data/data.dart";
+import "package:dth_v4/features/bottomNavBar/bottom_nav_bar.dart";
 import "package:dth_v4/features/subscription/components/subscription_widget.dart";
+import "package:dth_v4/features/subscription/components/voting_credits_prompt.dart";
 import "package:dth_v4/features/subscription/view_model/subscription_checkout_view_model.dart";
+import "package:dth_v4/features/voting/bottomsheet/show_top_up_voting_credits_sheet.dart";
 import "package:dth_v4/widgets/widgets.dart";
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:flutter_svg/svg.dart";
 import "package:flutter_utils/flutter_utils.dart";
 
-class SubscriptionView extends ConsumerStatefulWidget {
+class SubscriptionView extends ConsumerWidget {
   const SubscriptionView({super.key});
 
   static const String path = NavigatorRoutes.subscription;
 
-  @override
-  ConsumerState<SubscriptionView> createState() => _SubscriptionViewState();
-}
+  /// Page background below the header artwork (matches the image's bottom).
+  static const Color _pageBg = Color(0xFF0C0C0C);
 
-class _SubscriptionViewState extends ConsumerState<SubscriptionView> {
-  static const double _blurScrollRangePx = 200;
+  /// Plans panel fill below its artwork (matches the image's bottom).
+  static const Color _panelBg = Color(0xFF0F0F0F);
+  static const double _panelRadius = 36;
 
-  final ValueNotifier<double> _listScrollOffsetPx = ValueNotifier<double>(0);
+  /// Space between the bottom of the status bar and the header artwork.
+  static const double _headerTopGap = 101;
 
-  @override
-  void dispose() {
-    _listScrollOffsetPx.dispose();
-    super.dispose();
+  void _close(BuildContext context) {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    // Shown as a bottom-nav tab: "close" returns to Home.
+    BottomNavBar.bottomNavBarKey.currentState?.changeTab(0);
   }
 
-  void _resetListScrollBlur() {
-    if (_listScrollOffsetPx.value != 0) _listScrollOffsetPx.value = 0;
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final subscriptionState = ref.watch(subscriptionPlansStateProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
     final checkoutBusy = ref
         .watch(subscriptionCheckoutViewModelProvider)
         .isBaseBusy;
+    final padding = MediaQuery.paddingOf(context);
 
-    return Loader.page(
-      isLoading: checkoutBusy,
-      child: Scaffold(
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned.fill(
-              child: Container(
-                width: double.infinity,
-                height: double.infinity,
-                decoration: const BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage(ImageAssets.subscriptionBg),
-                    fit: BoxFit.fill,
-                  ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Loader.page(
+        isLoading: checkoutBusy,
+        child: Scaffold(
+          backgroundColor: _pageBg,
+          body: Stack(
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Image.asset(
+                  ImageAssets.subscriptionHeaderBg,
+                  fit: BoxFit.fitWidth,
+                  alignment: Alignment.topCenter,
                 ),
               ),
-            ),
-            Positioned.fill(
-              child: ValueListenableBuilder<double>(
-                valueListenable: _listScrollOffsetPx,
-                builder: (context, offsetPx, _) {
-                  final t = (offsetPx / _blurScrollRangePx).clamp(0.0, 1.0);
-                  if (t <= 0) return const SizedBox.shrink();
-                  return IgnorePointer(
-                    child: ClipRect(
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(
-                          sigmaX: 14 * t,
-                          sigmaY: 14 * t,
+              CustomScrollView(
+                physics: const ClampingScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        SizedBox(height: padding.top + _headerTopGap),
+                        // Artwork is 393×134; fix the ratio so the sliver has
+                        // a height before the SVG finishes loading.
+                        AspectRatio(
+                          aspectRatio: 393 / 134,
+                          child: SvgPicture.asset(
+                            SvgAssets.subscriptionHeader,
+                            fit: BoxFit.fitWidth,
+                          ),
                         ),
-                        child: ColoredBox(
-                          color: Colors.black.withValues(alpha: 0.06 * t),
+                        Gap.h16,
+                        VotingCreditsPrompt(
+                          onTap: () =>
+                              unawaited(showTopUpVotingCreditsSheet(context)),
                         ),
-                      ),
+                        Gap.h24,
+                      ],
                     ),
-                  );
-                },
-              ),
-            ),
-            SafeArea(
-              child: AnimatedBuilder(
-                animation: Listenable.merge([
-                  subscriptionState.plans,
-                  subscriptionState.fetchFailed,
-                ]),
-                builder: (context, _) {
-                  final failed = subscriptionState.fetchFailed.value;
-                  final plans = subscriptionState.plans.value;
-
-                  if (failed && plans == null) {
-                    _resetListScrollBlur();
-                    return Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AppText.semiBold(
-                              "Could not load subscription plans.",
-                              fontSize: 14,
-                              color: AppColors.white,
-                              textAlign: TextAlign.center,
-                            ),
-                            Gap.h16,
-                            AppButton.primary(
-                              press: () =>
-                                  unawaited(subscriptionState.fetchPlans()),
-                              text: "Retry",
-                              height: 48,
-                            ),
-                            Gap.h32,
-                            Gap.h32,
-                          ],
+                  ),
+                  SliverToBoxAdapter(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: EdgeInsets.only(
+                        top: 16,
+                        bottom: padding.bottom + 70,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: _panelBg,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(_panelRadius),
+                        ),
+                        image: DecorationImage(
+                          image: AssetImage(
+                            ImageAssets.subscriptionPlansContainer,
+                          ),
+                          fit: BoxFit.fitWidth,
+                          alignment: Alignment.topCenter,
                         ),
                       ),
-                    );
-                  }
-                  if (plans == null) {
-                    _resetListScrollBlur();
-                    return const Center(
-                      child: CircularProgressIndicator.adaptive(),
-                    );
-                  }
-                  if (plans.isEmpty) {
-                    _resetListScrollBlur();
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: AppText.regular(
-                          "No subscription plans are available right now.",
-                          fontSize: 14,
-                          color: AppColors.black,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    );
-                  }
-
-                  return SafeArea(
-                    top: false,
-                    child: SizedBox.expand(
-                      child: SubscriptionWidget(
-                        plans: plans,
-                        listScrollOffsetPx: _listScrollOffsetPx,
-                      ),
+                      child: const _PlansContent(),
                     ),
-                  );
-                },
+                  ),
+                  // Carries the panel down to the bottom edge when the plans
+                  // are shorter than the screen.
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: ColoredBox(color: _panelBg),
+                    ),
+                  ),
+                ],
               ),
+              Positioned(
+                top: padding.top + 13,
+                right: 21,
+                child: _CloseButton(onTap: () => _close(context)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlansContent extends ConsumerWidget {
+  const _PlansContent();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final subscriptionState = ref.watch(subscriptionPlansStateProvider);
+
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        subscriptionState.plans,
+        subscriptionState.fetchFailed,
+      ]),
+      builder: (context, _) {
+        final failed = subscriptionState.fetchFailed.value;
+        final plans = subscriptionState.plans.value;
+
+        if (failed && plans == null) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppText.semiBold(
+                  "Could not load subscription plans.",
+                  fontSize: 14,
+                  color: AppColors.white,
+                  textAlign: TextAlign.center,
+                ),
+                Gap.h16,
+                AppButton.primary(
+                  press: () => unawaited(subscriptionState.fetchPlans()),
+                  text: "Retry",
+                  height: 48,
+                ),
+              ],
             ),
-          ],
+          );
+        }
+        if (plans == null) {
+          return const Padding(
+            padding: EdgeInsets.only(top: 48),
+            child: Center(child: CircularProgressIndicator.adaptive()),
+          );
+        }
+        if (plans.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 32, 24, 0),
+            child: AppText.regular(
+              "No subscription plans are available right now.",
+              fontSize: 14,
+              color: AppColors.white,
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+        return SubscriptionWidget(plans: plans);
+      },
+    );
+  }
+}
+
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: "Close",
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.35),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.close_rounded, size: 18, color: Colors.white),
         ),
       ),
     );

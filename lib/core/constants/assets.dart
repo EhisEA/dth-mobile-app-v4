@@ -77,8 +77,12 @@ class ImageAssets {
   static const String addBank = "$imagePath/profile/add-bank.png";
 
   /////////////////////SUBSCRIPTION//////////////////////
-  static const String subscriptionBg =
-      "$imagePath/subscription/subscription_bg.png";
+  static const String subscriptionHeaderBg =
+      "$imagePath/subscription/subscription_header_bg.png";
+  static const String subscriptionPlansContainer =
+      "$imagePath/subscription/subscription_plans_container.png";
+  static const String votingCreditPromptBg =
+      "$imagePath/subscription/voting_credit_prompt_bg.png";
   static const String subscribeError =
       "$imagePath/subscription/subcribe_error.png";
   static const String phoneBg = "$imagePath/subscription/phone_bg.png";
@@ -228,6 +232,11 @@ class SvgAssets {
   static const String check = "$svgPath/subscription/check.svg";
   static const String confirmed = "$svgPath/subscription/confirmed.svg";
   static const String failed = "$svgPath/subscription/failed.svg";
+  static const String subscriptionHeader =
+      "$svgPath/subscription/subscription_header.svg";
+  static const String subscriptionArrowCircle =
+      "$svgPath/subscription/arrow_circle.svg";
+  static const String subscriptionCoin = "$svgPath/subscription/coin.svg";
 
   /////////////////////VOTING//////////////////////
   ///

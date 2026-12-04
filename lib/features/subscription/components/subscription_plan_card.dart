@@ -30,12 +30,12 @@ class SubscriptionPlanCard extends StatelessWidget {
     final tierVsActive = active == null
         ? null
         : compareSubscriptionPlanTier(plan, active);
-    final subscribeLabel = "Subscribe to ${plan.name}";
+    const subscribeLabel = "Subscribe";
     final upgradeLabel = "Upgrade to ${plan.name}";
     const coveredLabel = "You have an active subscription";
     final priceLabel = plan.amount.toMoneyWholeNumber();
     final currencySymbol = _currencySymbol(plan);
-    const periodSuffix = " /per season";
+    const periodSuffix = "/ per season";
     final badgeColor = _tagBadgeBackground(plan);
 
     return Material(
@@ -67,7 +67,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
-                        vertical: 7,
+                        vertical: 3,
                       ),
                       decoration: BoxDecoration(
                         color: badgeColor,
@@ -84,31 +84,32 @@ class SubscriptionPlanCard extends StatelessWidget {
                   ],
                   AppText.regular(
                     plan.name,
-                    fontSize: 14,
+                    fontSize: 16,
                     color: AppColors.black,
                   ),
-                  Gap.h2,
+                  Gap.h4,
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       AppText.matterBold(
                         currencySymbol,
-                        fontSize: 14,
+                        fontSize: 18,
+                        color: AppColors.mainBlack,
+                        height: 0,
+                      ),
+                      Gap.w(1),
+                      AppText.matterBold(
+                        priceLabel,
+                        fontSize: 30,
                         color: AppColors.mainBlack,
                         height: 0,
                       ),
                       Gap.w(2),
-                      AppText.matterBold(
-                        priceLabel,
-                        fontSize: 26,
-                        color: AppColors.mainBlack,
-                        height: 0,
-                      ),
                       AppText.regular(
                         periodSuffix,
-                        fontSize: 14,
-                        color: AppColors.blackTint20,
+                        fontSize: 15,
+                        color: AppColors.tint25,
                       ),
                     ],
                   ),
@@ -133,10 +134,11 @@ class SubscriptionPlanCard extends StatelessWidget {
                       height: 48,
                     )
                   else
-                    AppButton.onBorder(
+                    AppButton.primary(
                       press: onCTATap,
                       text: subscribeLabel,
-                      height: 48,
+                      fontSize: 16,
+                      height: 50,
                     ),
                 ],
               ),
@@ -157,12 +159,12 @@ class SubscriptionPlanCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SvgPicture.asset(SvgAssets.check),
+                    SvgPicture.asset(SvgAssets.check, width: 18, height: 18),
                     Gap.w12,
                     Expanded(
                       child: AppText.regular(
                         line,
-                        fontSize: 13,
+                        fontSize: 14,
                         color: AppColors.black,
                         height: 1.35,
                       ),
