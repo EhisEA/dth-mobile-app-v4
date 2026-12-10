@@ -20,6 +20,10 @@ import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:persistent_bottom_nav_bar/persistent_bottom_nav_bar.dart";
 
+/// Height of the bottom nav bar, excluding the system bottom inset. Tab screens
+/// that draw behind the bar use it to clear their last content.
+const double kBottomNavBarHeight = 84;
+
 final bottomNavBarViewModel = ChangeNotifierProvider.autoDispose(
   (ref) => BottomNavBarViewModel(
     ref.read(userStateProvider),
@@ -278,8 +282,26 @@ class BottomNavBarState extends ConsumerState<BottomNavBar> {
       }),
     );
     _tabController.addListener(() {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      _refreshSubscriptionPlansIfSelected();
+      setState(() {});
     });
+  }
+
+  int? _lastRefreshedTab;
+
+  /// Re-fetches plans each time the subscriptions tab is opened, so a
+  /// subscription bought elsewhere (or a late verify) shows without a restart.
+  void _refreshSubscriptionPlansIfSelected() {
+    final index = _tabController.index;
+    if (index == _lastRefreshedTab) return;
+    _lastRefreshedTab = index;
+    final bindings = _resolveBindings();
+    if (index < 0 || index >= bindings.length) return;
+    final name = bindings[index].name;
+    if (name == 'subscriptions' || name == 'subscription') {
+      unawaited(ref.read(subscriptionPlansStateProvider).fetchPlans());
+    }
   }
 
   Widget _buildCustomNavBar(List<_NavBinding> bindings) {
@@ -291,7 +313,9 @@ class BottomNavBarState extends ConsumerState<BottomNavBar> {
       shadowColor: Colors.black26,
       child: LayoutBuilder(
         builder: (context, c) {
-          final outerH = c.maxHeight.isFinite ? c.maxHeight : 84.0;
+          final outerH = c.maxHeight.isFinite
+              ? c.maxHeight
+              : kBottomNavBarHeight;
           final innerH = (outerH - bottomPad).clamp(1.0, 400.0);
           return Padding(
             padding: EdgeInsets.only(bottom: bottomPad),
@@ -370,7 +394,7 @@ class BottomNavBarState extends ConsumerState<BottomNavBar> {
                       CustomNavBarScreen(screen: b.screen),
                   ],
                   confineToSafeArea: Platform.isAndroid ? true : false,
-                  navBarHeight: 84,
+                  navBarHeight: kBottomNavBarHeight,
                   itemCount: bindings.length,
                   bottomScreenMargin: 0,
                   customWidget: _buildCustomNavBar(bindings),

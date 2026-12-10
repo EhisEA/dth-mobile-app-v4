@@ -29,7 +29,8 @@ class SubscriptionCheckoutViewModel extends BaseChangeNotifierViewModel {
   final Future<void> Function() _refreshVoting;
 
   Future<void> purchasePlan(SubscriptionModel plan) async {
-    if (plan.isActiveSubscription) return;
+    // Guard against a quick double-tap starting two checkouts.
+    if (isBaseBusy || plan.isActiveSubscription) return;
 
     try {
       changeBaseState(const ViewModelState.busy());

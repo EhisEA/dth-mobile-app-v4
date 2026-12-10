@@ -12,7 +12,6 @@ class SubscriptionPlanCard extends StatelessWidget {
     required this.plan,
     this.activePlan,
     required this.onCTATap,
-    this.isCheckoutBusy = false,
   });
 
   final SubscriptionModel plan;
@@ -20,7 +19,6 @@ class SubscriptionPlanCard extends StatelessWidget {
   /// Plan the user is subscribed to, if any (from the plans list).
   final SubscriptionModel? activePlan;
   final VoidCallback onCTATap;
-  final bool isCheckoutBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +30,11 @@ class SubscriptionPlanCard extends StatelessWidget {
         : compareSubscriptionPlanTier(plan, active);
     const subscribeLabel = "Subscribe";
     final upgradeLabel = "Upgrade to ${plan.name}";
-    const coveredLabel = "You have an active subscription";
+    // Lower-tier card: name the plan that covers it, so it doesn't read as
+    // though this plan is the active one.
+    final includedLabel = active == null
+        ? subscribeLabel
+        : "Included in ${active.name}";
     final priceLabel = plan.amount.toMoneyWholeNumber();
     final currencySymbol = _currencySymbol(plan);
     const periodSuffix = "/ per season";
@@ -116,16 +118,17 @@ class SubscriptionPlanCard extends StatelessWidget {
                   Gap.h16,
                   if (isSubscribed)
                     AppButton.primary(
-                      press: () {},
+                      press: null,
                       text: "Subscribed",
                       height: 48,
-                      enabled: true,
+                      enabled: false,
                     )
                   else if (tierVsActive != null && tierVsActive < 0)
                     AppButton.onBorder(
-                      press: () {},
-                      text: coveredLabel,
+                      press: null,
+                      text: includedLabel,
                       height: 48,
+                      enabled: false,
                     )
                   else if (tierVsActive != null && tierVsActive > 0)
                     AppButton.onBorder(

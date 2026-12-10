@@ -45,9 +45,17 @@ class SubscriptionView extends ConsumerWidget {
         .watch(subscriptionCheckoutViewModelProvider)
         .isBaseBusy;
     final padding = MediaQuery.paddingOf(context);
+    final plansState = ref.watch(subscriptionPlansStateProvider);
+    final appModules = ref.watch(appModulesStateProvider).appModules;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      // Status bar only: SystemUiOverlayStyle.light would also restyle the
+      // Android navigation bar while this tab is open.
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
       child: Loader.page(
         isLoading: checkoutBusy,
         child: Scaffold(
@@ -64,64 +72,86 @@ class SubscriptionView extends ConsumerWidget {
                   alignment: Alignment.topCenter,
                 ),
               ),
-              CustomScrollView(
-                physics: const ClampingScrollPhysics(),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Column(
-                      children: [
-                        SizedBox(height: padding.top + _headerTopGap),
-                        // Artwork is 393×134; fix the ratio so the sliver has
-                        // a height before the SVG finishes loading.
-                        AspectRatio(
-                          aspectRatio: 393 / 134,
-                          child: SvgPicture.asset(
-                            SvgAssets.subscriptionHeader,
+              RefreshIndicator.adaptive(
+                onRefresh: plansState.fetchPlans,
+                edgeOffset: padding.top,
+                child: CustomScrollView(
+                  // Always scrollable so pull-to-refresh works when the plans
+                  // fit on screen.
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: ClampingScrollPhysics(),
+                  ),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        children: [
+                          SizedBox(height: padding.top + _headerTopGap),
+                          // Artwork is 393×134; fix the ratio so the sliver has
+                          // a height before the SVG finishes loading.
+                          AspectRatio(
+                            aspectRatio: 393 / 134,
+                            child: SvgPicture.asset(
+                              SvgAssets.subscriptionHeader,
+                              fit: BoxFit.fitWidth,
+                            ),
+                          ),
+                          Gap.h16,
+                          // Same gate as the profile's voting credits chip: no
+                          // top-up offer when the voting module is off.
+                          ValueListenableBuilder<AppModulesModel?>(
+                            valueListenable: appModules,
+                            builder: (context, modules, _) {
+                              if (modules?.voting != true) return Gap.h8;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 24),
+                                child: VotingCreditsPrompt(
+                                  onTap: () => unawaited(
+                                    showTopUpVotingCreditsSheet(context),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: EdgeInsets.only(
+                          top: 16,
+                          // Clears the nav bar drawn over this tab. On iOS the
+                          // bar may already cover the inset; extra space there
+                          // is harmless, too little hides content.
+                          bottom: kBottomNavBarHeight + padding.bottom + 16,
+                        ),
+                        decoration: const BoxDecoration(
+                          color: _panelBg,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(_panelRadius),
+                          ),
+                          image: DecorationImage(
+                            image: AssetImage(
+                              ImageAssets.subscriptionPlansContainer,
+                            ),
                             fit: BoxFit.fitWidth,
+                            alignment: Alignment.topCenter,
                           ),
                         ),
-                        Gap.h16,
-                        VotingCreditsPrompt(
-                          onTap: () =>
-                              unawaited(showTopUpVotingCreditsSheet(context)),
-                        ),
-                        Gap.h24,
-                      ],
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                      padding: EdgeInsets.only(
-                        top: 16,
-                        bottom: padding.bottom + 70,
+                        child: const _PlansContent(),
                       ),
-                      decoration: const BoxDecoration(
-                        color: _panelBg,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(_panelRadius),
-                        ),
-                        image: DecorationImage(
-                          image: AssetImage(
-                            ImageAssets.subscriptionPlansContainer,
-                          ),
-                          fit: BoxFit.fitWidth,
-                          alignment: Alignment.topCenter,
-                        ),
+                    ),
+                    // Carries the panel down to the bottom edge when the plans
+                    // are shorter than the screen.
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: ColoredBox(color: _panelBg),
                       ),
-                      child: const _PlansContent(),
                     ),
-                  ),
-                  // Carries the panel down to the bottom edge when the plans
-                  // are shorter than the screen.
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: ColoredBox(color: _panelBg),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Positioned(
                 top: padding.top + 13,

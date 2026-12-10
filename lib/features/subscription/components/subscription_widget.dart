@@ -66,7 +66,6 @@ class SubscriptionWidget extends ConsumerWidget {
                     child: SubscriptionPlanCard(
                       plan: plans[i],
                       activePlan: activePlan,
-                      isCheckoutBusy: checkoutVm.isBaseBusy,
                       onCTATap: () => onCTATap(plans[i]),
                     ),
                   ),
