@@ -30,11 +30,9 @@ class SubscriptionPlanCard extends StatelessWidget {
         : compareSubscriptionPlanTier(plan, active);
     const subscribeLabel = "Subscribe";
     final upgradeLabel = "Upgrade to ${plan.name}";
-    // Lower-tier card: name the plan that covers it, so it doesn't read as
-    // though this plan is the active one.
-    final includedLabel = active == null
-        ? subscribeLabel
-        : "Included in ${active.name}";
+    // Lower-tier plans (a downgrade from the active one) get no CTA at all.
+    final isLowerTier =
+        !isSubscribed && tierVsActive != null && tierVsActive < 0;
     final priceLabel = plan.amount.toMoneyWholeNumber();
     final currencySymbol = _currencySymbol(plan);
     const periodSuffix = "/ per season";
@@ -115,21 +113,16 @@ class SubscriptionPlanCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Gap.h16,
+                  if (!isLowerTier) Gap.h16,
                   if (isSubscribed)
                     AppButton.primary(
                       press: null,
                       text: "Subscribed",
                       height: 48,
-                      enabled: false,
+                      enabled: true,
                     )
-                  else if (tierVsActive != null && tierVsActive < 0)
-                    AppButton.onBorder(
-                      press: null,
-                      text: includedLabel,
-                      height: 48,
-                      enabled: false,
-                    )
+                  else if (isLowerTier)
+                    const SizedBox.shrink()
                   else if (tierVsActive != null && tierVsActive > 0)
                     AppButton.onBorder(
                       press: onCTATap,

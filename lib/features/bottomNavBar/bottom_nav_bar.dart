@@ -111,8 +111,9 @@ _NavBinding? _bindNavItem(AppModuleNavItem item) {
   }
 }
 
-/// Fallback used when the modules call hasn't returned yet or failed —
-/// matches the previous hard-coded layout so users never see a blank nav.
+/// Fallback used when the modules call hasn't returned yet or failed. Kept to
+/// the always-available tabs (Home + Profile) so we never surface a module
+/// the server may have disabled; the full layout appears once modules load.
 final List<_NavBinding> _kFallbackBindings = [
   _NavBinding(
     name: 'timeline',
@@ -120,28 +121,6 @@ final List<_NavBinding> _kFallbackBindings = [
     assetInactive: SvgAssets.home,
     assetActive: SvgAssets.homeActive,
     screen: const HomeView(),
-  ),
-  _NavBinding(
-    name: 'search',
-    label: 'Search',
-    assetInactive: SvgAssets.search,
-    assetActive: SvgAssets.searchActive,
-    screen: const SearchView(),
-  ),
-  _NavBinding(
-    name: 'tickets',
-    label: 'Tickets',
-    assetInactive: SvgAssets.ticket,
-    assetActive: SvgAssets.ticketActive,
-    screen: const TicketView(),
-  ),
-  _NavBinding(
-    name: 'subscriptions',
-    label: 'Subscription',
-    assetInactive: SvgAssets.verify,
-    assetActive: SvgAssets.verifyActive,
-    screen: const SubscriptionView(),
-    iconBuilder: (isActive) => ProBadgeIcon(isActive: isActive),
   ),
   _NavBinding(
     name: 'profile',
